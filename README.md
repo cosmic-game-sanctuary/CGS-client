@@ -14,20 +14,71 @@ chain integration, the agent).
 
 Built for ETHOnline 2026. React 19 + Vite + Tailwind v4.
 
+![The catalog: "The money goes where you think it goes."](docs/screenshots/catalog.webp)
+
+![Deadzone running in the page on a paid trial, with the meter in the corner](docs/screenshots/play.webp)
+
+<p align="center"><i>A Godot game running in the tab on a paid trial. The meter buys each next minute from the player's own wallet as they play.</i></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/listing.webp" alt="A game listing with its buy box, trial credit and revenue split"></td>
+    <td width="50%"><img src="docs/screenshots/checkout.webp" alt="Checkout at its pay step, with trial credit taken off the price"></td>
+  </tr>
+  <tr>
+    <td><b>A listing.</b> Buy it, or try it by the minute first. The split shows exactly who gets paid, and is locked at publish.</td>
+    <td><b>Checkout is an overlay, not a page.</b> What you already spent trying the game comes off the price. One press signs and pays.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/money.webp" alt="The My money page with earnings, wallet, claimable shares and per-game totals"></td>
+    <td width="50%"><img src="docs/screenshots/agent.webp" alt="The agent setup page"></td>
+  </tr>
+  <tr>
+    <td><b>Your money.</b> Earnings across every team, each game's share waiting in its own split contract, and a claim we pay the gas for.</td>
+    <td><b>Your agent.</b> Give it a budget and a list of wants. It waits for the last hour of a sale and decides what the money is best spent on.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/publish.webp" alt="The first step of the publish flow, a dropzone for a build"></td>
+    <td width="50%"><img src="docs/screenshots/manage.webp" alt="The manage screen for a published game"></td>
+  </tr>
+  <tr>
+    <td><b>Publish.</b> Drop a zip and it runs right there, before you commit to anything. Then details, splits, and publish.</td>
+    <td><b>Manage a game.</b> Sales, earnings, owners and plays at a glance, then the listing, sales and trial settings below.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/studio.webp" alt="A studio page with its games, ENS name, credits and team"></td>
+    <td width="50%"><img src="docs/screenshots/why.webp" alt="The Why we built this modal"></td>
+  </tr>
+  <tr>
+    <td><b>A studio.</b> Its ENS name, its games, and credits derived from the splits on everything it published.</td>
+    <td><b>Why we built this.</b> The censorship story lives here, off the shopfront.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/menu.webp" alt="The profile menu open, with balance and wallet address"></td>
+    <td width="50%"><img src="docs/screenshots/notifications.webp" alt="The notifications panel"></td>
+  </tr>
+  <tr>
+    <td><b>Everything about you, behind one control.</b> Balance, your wallet address for adding funds, and the pages that are yours.</td>
+    <td><b>Notifications.</b> A panel, not a page. Sales of your games, invites, and what your agent did.</td>
+  </tr>
+</table>
+
 ---
 
 ## What's built
 
-Real, tested end to end against the live API on Hedera testnet, Sepolia and
-Groq. Nothing below is a mock.
+Real, tested end to end against the live API on Arc testnet (Circle's EVM
+chain, where USDC is the gas token), Sepolia for ENS, and Groq. Nothing below
+is a mock.
 
 **Buy and play.** Browse with no login, sign in with just an email, buy, and
 the game boots in the same tab a few seconds later. The build is pinned to
 IPFS and unpacked live in the browser, no gateway, no install.
 
 **Try before you buy.** Play a game by the minute, metered automatically from
-your own wallet over x402. Every cent already spent trying it comes off the
-price if you buy.
+your own wallet over x402 and settled through Circle Gateway, so a one-cent
+minute never pays its own network fee. Every cent already spent trying it
+comes off the price if you buy.
 
 **Publish and split.** Drop a zip and watch it run before it's even
 published. Split revenue with a team by email — a teammate who has never
@@ -36,7 +87,8 @@ the split locks at publish with no edit affordance anywhere in the app.
 
 **The agent.** Set a want and a ceiling on a game's own listing, fund its
 wallet, and walk away. `/agent` shows its balance, every want, and a full
-decision feed. It watches a public Hedera topic, decides at the last
+decision feed. Its identity is an ERC-8004 registration, it reads the
+public `GameRegistry` events on Arc, decides at the last
 responsible moment before a sale ends, and calls a model only when the
 choice is genuinely contested.
 
@@ -64,6 +116,8 @@ Two values in `.env.local` matter: `VITE_API_URL` (defaults to
 `http://localhost:3000`) and `VITE_PRIVY_APP_ID`, which **must be the same
 Privy app the server verifies tokens against** or every authenticated request
 401s. Missing it shows a setup screen rather than failing obscurely.
+`VITE_ARC_NETWORK` is `testnet` unless set, and must match the server's
+`ARC_NETWORK` for a mainnet build.
 
 Needs [CGS-server](https://github.com/cosmic-game-sanctuary/CGS-server) running
 for anything past browsing.
@@ -90,10 +144,12 @@ three origins on one machine, and the app probes for whichever the dev server
 answers on. In production set `VITE_PREVIEW_ORIGIN` to a subdomain serving the
 same `dist/`.
 
-**The buyer signs their own purchases.** The server builds and freezes the
-Hedera transfer; this app signs the hashes with Privy's `secp256k1_sign` and
-hands them back. The server never holds a buyer's key, and nobody is asked to
-delegate their wallet to a shop. See `src/auth/useWalletSigner.ts`.
+**The buyer signs their own purchases.** The server builds an EIP-3009
+transfer authorization; this app signs it as EIP-712 typed data with the
+buyer's own Privy wallet and hands it back, and Circle's facilitator settles it
+on Arc and pays the gas. The server never holds a buyer's key, nobody is asked
+to delegate their wallet to a shop, and a wallet holding exactly the price can
+buy. See `src/auth/useWalletSigner.ts`.
 
 ## Layout
 
